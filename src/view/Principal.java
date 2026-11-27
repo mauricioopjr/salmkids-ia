@@ -1,254 +1,223 @@
 package view;
 
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.io.BufferedInputStream;
-import java.io.IOException;
-import java.io.InputStream;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.util.HashMap;
 import java.util.Map;
-import javax.sound.sampled.*;
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 
+/** Tela principal do SALM Kids. */
 public class Principal {
 
-    private JFrame frame;
-    private JTextField textField;
     private static final String GABARITO = "ascendente";
-    private JPanel panel_3;
+
+    private static final Color FUNDO = new Color(232, 248, 232);
+    private static final Color VERDE_ESCURO = new Color(34, 120, 70);
+    private static final Color ACERTO = new Color(76, 175, 80);
+    private static final Color POSICAO = new Color(255, 213, 79);
+    private static final Color ERRO = new Color(229, 83, 83);
+
+    private static final Font FONTE_TITULO = new Font("SansSerif", Font.BOLD, 22);
+    private static final Font FONTE_CAMPO = new Font("SansSerif", Font.BOLD, 28);
+    private static final Font FONTE_BOTAO = new Font("SansSerif", Font.BOLD, 18);
+
+    private JFrame frame;
+    private JTextField campo;
+    private JPanel resultado;
+    private JLabel mensagem;
 
     public static void main(String[] args) {
-        EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                try {
-                    Principal window = new Principal();
-                    window.frame.setVisible(true);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
-        });
+        EventQueue.invokeLater(() -> new Principal().frame.setVisible(true));
     }
 
     public Principal() {
-        initialize();
+        montarTela();
     }
 
-    private void initialize() {
-        frame = new JFrame();
-        frame.setResizable(false);
-        frame.setBounds(100, 100, 575, 555);
+    private void montarTela() {
+        frame = new JFrame("SALM Kids");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setMinimumSize(new Dimension(520, 520));
+        frame.setSize(640, 600);
+        frame.setLocationRelativeTo(null);
 
-        JPanel panel = new JPanel();
-        panel.setBackground(new Color(213, 255, 213));
-        frame.getContentPane().add(panel);
-        panel.setLayout(null);
+        JPanel raiz = new JPanel(new BorderLayout(0, 16));
+        raiz.setBackground(FUNDO);
+        raiz.setBorder(new EmptyBorder(20, 28, 20, 28));
+        frame.setContentPane(raiz);
 
-        JButton btnNewButton = new JButton("");
-        btnNewButton.setForeground(new Color(213, 255, 213));
-        btnNewButton.setBounds(43, 143, 71, 66);
-        btnNewButton.setBackground(new Color(213, 255, 213));
-        panel.add(btnNewButton);
+        // Topo: logo
+        JLabel logo = new JLabel(logoRecortado(380), SwingConstants.CENTER);
+        raiz.add(logo, BorderLayout.NORTH);
 
-        // Removendo as bordas do botão
-        btnNewButton.setBorderPainted(false);
-        btnNewButton.setContentAreaFilled(false);
-        btnNewButton.setFocusPainted(false);
-        btnNewButton.setOpaque(false);
+        // Centro
+        JPanel centro = new JPanel();
+        centro.setOpaque(false);
+        centro.setLayout(new BoxLayout(centro, BoxLayout.Y_AXIS));
 
-        ImageIcon imageIcon4 = new ImageIcon(Principal.class.getResource("/img/sound.png"));
-        Image image4 = imageIcon4.getImage();
-        Image scaledImage4 = image4.getScaledInstance(50, 50, java.awt.Image.SCALE_SMOOTH);
-        imageIcon4 = new ImageIcon(scaledImage4);
+        JLabel titulo = new JLabel("Escreva o que você ouve", SwingConstants.CENTER);
+        titulo.setFont(FONTE_TITULO);
+        titulo.setForeground(VERDE_ESCURO);
+        titulo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        btnNewButton.setIcon(imageIcon4);
+        JButton ouvir = new JButton("  Ouvir a palavra", escalar("/img/sound.png", 36, 36));
+        ouvir.setFont(FONTE_BOTAO);
+        ouvir.setAlignmentX(Component.CENTER_ALIGNMENT);
+        ouvir.setFocusPainted(false);
+        ouvir.setToolTipText("Clique para ouvir a palavra");
+        ouvir.addActionListener(e -> WavPlayer.tocar("/audio/ascendente.wav"));
 
-        JLabel lblNewLabel = new JLabel("New label");
-        lblNewLabel.setBounds(-20, 290, 867, 364);
-        lblNewLabel.setIcon(new ImageIcon(Principal.class.getResource("/img/greenwave.png")));
-        panel.add(lblNewLabel);
-
-        panel_3 = new JPanel();
-        panel_3.setBounds(73, 205, 414, 53);
-        panel.add(panel_3);
-        panel_3.setLayout(null);
-
-        textField = new JTextField();
-        textField.setBounds(0, 0, 414, 52);
-        textField.setForeground(new Color(0, 128, 255));
-        textField.setFont(new Font("Comic Sans MS", Font.PLAIN, 25));
-        textField.setHorizontalAlignment(SwingConstants.CENTER);
-        panel_3.add(textField);
-        textField.setColumns(10);
-
-        // Botão de verificar resposta
-        JButton btnCheck = new JButton("CONFIRMA");
-        btnCheck.setBounds(237, 352, 125, 30);
-        btnCheck.setBackground(new Color(60, 179, 113));
-        btnCheck.setForeground(new Color(157, 255, 157));
-        btnCheck.setFont(new Font("Tahoma", Font.PLAIN, 14));
-        panel.add(btnCheck);
-
-        JPanel panel_1 = new JPanel();
-        panel_1.setBounds(0, 0, 721, 20);
-        panel_1.setBackground(new Color(157, 255, 157));
-        panel.add(panel_1);
-        panel_1.setLayout(null);
-
-        JPanel panel_2 = new JPanel();
-        panel_2.setBounds(541, 10, 20, 508);
-        panel_2.setBackground(new Color(157, 255, 157));
-        panel.add(panel_2);
-        panel_2.setLayout(null);
-
-        JPanel panel_2_1 = new JPanel();
-        panel_2_1.setBounds(0, 0, 20, 508);
-        panel_2_1.setBackground(new Color(157, 255, 157));
-        panel.add(panel_2_1);
-        panel_2_1.setLayout(null);
-
-        JPanel panel_1_1 = new JPanel();
-        panel_1_1.setBounds(-48, 498, 721, 20);
-        panel_1_1.setBackground(new Color(157, 255, 157));
-        panel.add(panel_1_1);
-        panel_1_1.setLayout(null);
-
-        JLabel lblNewLabel_2 = new JLabel("");
-        lblNewLabel_2.setBounds(39, -2, 420, 160);
-
-        ImageIcon imageIcon = new ImageIcon(Principal.class.getResource("/img/SALMKIDSLOGO.png"));
-        Image image = imageIcon.getImage();
-        Image scaledImage = image.getScaledInstance(500, 500, java.awt.Image.SCALE_SMOOTH);
-        imageIcon = new ImageIcon(scaledImage);
-
-        lblNewLabel_2.setIcon(imageIcon);
-        panel.add(lblNewLabel_2);
-
-        ImageIcon imageIcon2 = new ImageIcon(Principal.class.getResource("/img/sound.png"));
-        Image image2 = imageIcon2.getImage();
-        Image scaledImage2 = image2.getScaledInstance(50, 50, java.awt.Image.SCALE_SMOOTH);
-        imageIcon2 = new ImageIcon(scaledImage2);
-
-        JLabel lblNewLabel_4 = new JLabel("");
-        lblNewLabel_4.setBounds(-20, 137, 459, 86);
-        ImageIcon imageIcon3 = new ImageIcon(Principal.class.getResource("/img/ESCREVAOQOUVE.png"));
-        Image image3 = imageIcon3.getImage();
-        Image scaledImage3 = image3.getScaledInstance(500, 500, java.awt.Image.SCALE_SMOOTH);
-        imageIcon3 = new ImageIcon(scaledImage3);
-
-        lblNewLabel_4.setIcon(imageIcon3);
-        panel.add(lblNewLabel_4);
-
-        // Ação do botão Check
-        btnCheck.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                boolean correta = atualizarResultado(textField.getText(), GABARITO);
-                if (correta) {
-                    WavPlayer.Playando("/audio/acertou.wav");
-                } else {
-                    WavPlayer.Playando("/audio/tente na proxima.wav"); // Adicione o arquivo de áudio correspondente ao erro
+        campo = new JTextField();
+        campo.setFont(FONTE_CAMPO);
+        campo.setHorizontalAlignment(SwingConstants.CENTER);
+        campo.setForeground(new Color(25, 90, 160));
+        campo.setMaximumSize(new Dimension(420, 56));
+        campo.setPreferredSize(new Dimension(420, 56));
+        campo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(VERDE_ESCURO, 2, true),
+                new EmptyBorder(4, 8, 4, 8)));
+        campo.setAlignmentX(Component.CENTER_ALIGNMENT);
+        campo.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+                    confirmar();
                 }
             }
         });
 
-        // Ação do botão de som
-        btnNewButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                WavPlayer.Playando("/audio/ascendente.wav");
-            }
-        });
+        JButton confirmar = new JButton("CONFIRMAR");
+        confirmar.setFont(FONTE_BOTAO);
+        confirmar.setBackground(VERDE_ESCURO);
+        confirmar.setForeground(Color.WHITE);
+        confirmar.setOpaque(true);
+        confirmar.setBorderPainted(false);
+        confirmar.setFocusPainted(false);
+        confirmar.setPreferredSize(new Dimension(200, 48));
+        confirmar.setMaximumSize(new Dimension(200, 48));
+        confirmar.setAlignmentX(Component.CENTER_ALIGNMENT);
+        confirmar.addActionListener(e -> confirmar());
+
+        resultado = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 6));
+        resultado.setOpaque(false);
+        resultado.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        mensagem = new JLabel(" ", SwingConstants.CENTER);
+        mensagem.setFont(FONTE_BOTAO);
+        mensagem.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        centro.add(titulo);
+        centro.add(Box.createVerticalStrut(14));
+        centro.add(ouvir);
+        centro.add(Box.createVerticalStrut(20));
+        centro.add(campo);
+        centro.add(Box.createVerticalStrut(16));
+        centro.add(confirmar);
+        centro.add(Box.createVerticalStrut(20));
+        centro.add(resultado);
+        centro.add(Box.createVerticalStrut(8));
+        centro.add(mensagem);
+        raiz.add(centro, BorderLayout.CENTER);
+
+        // Rodapé: ondas
+        JLabel onda = new JLabel(escalar("/img/greenwave.png", 600, 110), SwingConstants.CENTER);
+        raiz.add(onda, BorderLayout.SOUTH);
+
+        SwingUtilities.invokeLater(() -> campo.requestFocusInWindow());
     }
 
-    // Função que coloca cada letra de uma palavra em um vetor de caracteres
-    public static char[] palavraParaVetor(String palavra) {
-        return palavra.toCharArray();
+    private void confirmar() {
+        String tentativa = campo.getText().trim();
+        if (tentativa.isEmpty()) {
+            mensagem.setForeground(ERRO);
+            mensagem.setText("Digite uma palavra primeiro.");
+            return;
+        }
+        if (tentativa.length() != GABARITO.length()) {
+            mensagem.setForeground(ERRO);
+            mensagem.setText("A palavra tem " + GABARITO.length() + " letras. Tente de novo!");
+            return;
+        }
+        boolean correta = mostrarResultado(tentativa.toLowerCase(), GABARITO);
+        if (correta) {
+            mensagem.setForeground(VERDE_ESCURO);
+            mensagem.setText("Parabéns, você acertou!");
+            WavPlayer.tocar("/audio/acertou.wav");
+        } else {
+            mensagem.setForeground(ERRO);
+            mensagem.setText("Quase lá! Tente outra vez.");
+            WavPlayer.tocar("/audio/tente na proxima.wav");
+            campo.selectAll();
+        }
+        campo.requestFocusInWindow();
     }
 
-    // Função que compara duas palavras e atualiza o painel com a matriz de resultados
-    public boolean atualizarResultado(String tentativa, String gabarito) {
-        // Transformar as palavras em vetores de caracteres
-        char[] vetorTentativa = palavraParaVetor(tentativa);
-        char[] vetorGabarito = palavraParaVetor(gabarito);
-
-        // Verificar se os tamanhos das palavras são iguais
-        if (vetorTentativa.length != vetorGabarito.length) {
-            JOptionPane.showMessageDialog(frame, "Tamanho da palavra incorreto!", "Erro", JOptionPane.ERROR_MESSAGE);
-            return false;
+    /** Compara a tentativa com o gabarito e desenha uma caixa colorida por letra. */
+    private boolean mostrarResultado(String tentativa, String gabarito) {
+        int n = gabarito.length();
+        Color[] cores = new Color[n];
+        Map<Character, Integer> restantes = new HashMap<>();
+        for (char c : gabarito.toCharArray()) {
+            restantes.merge(c, 1, Integer::sum);
         }
-
-        // Construir o painel de resultados
-        panel_3.removeAll();
-        panel_3.setLayout(new GridLayout(1, vetorTentativa.length));
-
-        // Mapeamento de letras do gabarito
-        Map<Character, Integer> mapaGabarito = new HashMap<>();
-        for (char c : vetorGabarito) {
-            mapaGabarito.put(c, mapaGabarito.getOrDefault(c, 0) + 1);
-        }
-
-        // Matriz para armazenar os resultados das letras
-        Color[][] matrizResultados = new Color[1][vetorTentativa.length];
-        boolean correta = true; // Assume que está correta até encontrar uma letra errada
-
-        // Primeira passagem para identificar letras na posição correta
-        for (int i = 0; i < vetorTentativa.length; i++) {
-            if (vetorTentativa[i] == vetorGabarito[i]) {
-                matrizResultados[0][i] = Color.GREEN;
-                mapaGabarito.put(vetorGabarito[i], mapaGabarito.get(vetorGabarito[i]) - 1);
+        boolean correta = true;
+        for (int i = 0; i < n; i++) {
+            if (tentativa.charAt(i) == gabarito.charAt(i)) {
+                cores[i] = ACERTO;
+                restantes.merge(tentativa.charAt(i), -1, Integer::sum);
             } else {
-                matrizResultados[0][i] = null; // Placeholder para letras que ainda serão verificadas
-                correta = false; // Encontrou pelo menos uma letra errada
+                correta = false;
             }
         }
-
-        // Segunda passagem para identificar letras corretas mas fora de posição
-        for (int i = 0; i < vetorTentativa.length; i++) {
-            if (matrizResultados[0][i] == null) {
-                if (mapaGabarito.containsKey(vetorTentativa[i]) && mapaGabarito.get(vetorTentativa[i]) > 0) {
-                    matrizResultados[0][i] = Color.YELLOW;
-                    mapaGabarito.put(vetorTentativa[i], mapaGabarito.get(vetorTentativa[i]) - 1);
+        for (int i = 0; i < n; i++) {
+            if (cores[i] == null) {
+                char c = tentativa.charAt(i);
+                if (restantes.getOrDefault(c, 0) > 0) {
+                    cores[i] = POSICAO;
+                    restantes.merge(c, -1, Integer::sum);
                 } else {
-                    matrizResultados[0][i] = Color.RED;
+                    cores[i] = ERRO;
                 }
             }
         }
-
-        // Adicionar os componentes ao painel com base na matriz de resultados
-        for (int i = 0; i < vetorTentativa.length; i++) {
-            JLabel letraLabel = new JLabel(String.valueOf(vetorTentativa[i]), SwingConstants.CENTER);
-            letraLabel.setOpaque(true);
-            letraLabel.setBackground(matrizResultados[0][i]);
-            letraLabel.setFont(new Font("Arial", Font.BOLD, 30));
-            letraLabel.setPreferredSize(new Dimension(50, 50));
-            panel_3.add(letraLabel);
+        resultado.removeAll();
+        for (int i = 0; i < n; i++) {
+            JLabel l = new JLabel(String.valueOf(Character.toUpperCase(tentativa.charAt(i))), SwingConstants.CENTER);
+            l.setOpaque(true);
+            l.setBackground(cores[i]);
+            l.setForeground(cores[i] == POSICAO ? Color.BLACK : Color.WHITE);
+            l.setFont(new Font("SansSerif", Font.BOLD, 26));
+            l.setPreferredSize(new Dimension(44, 52));
+            resultado.add(l);
         }
-
-        // Atualizar o painel
-        panel_3.revalidate();
-        panel_3.repaint();
-
+        resultado.revalidate();
+        resultado.repaint();
         return correta;
     }
-}
 
-// Classe para tocar áudio
-class WavPlayer {
-    public static synchronized void Playando(String arquivoWav) {
+    /** O arquivo do logo tem muita margem em branco; recorta a área útil antes de escalar. */
+    private static ImageIcon logoRecortado(int largura) {
         try {
-            InputStream is = WavPlayer.class.getResourceAsStream(arquivoWav);
-            if (is == null) {
-                System.err.println("Arquivo de áudio não encontrado: " + arquivoWav);
-                return;
-            }
-            InputStream bufferedIn = new BufferedInputStream(is);
-            AudioInputStream audioStream = AudioSystem.getAudioInputStream(bufferedIn);
-            Clip clip = AudioSystem.getClip();
-            clip.open(audioStream);
-            clip.start();
-        } catch (UnsupportedAudioFileException | IOException | LineUnavailableException e) {
-            e.printStackTrace();
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(
+                    Principal.class.getResource("/img/SALMKIDSLOGO.png"));
+            java.awt.image.BufferedImage corte = img.getSubimage(300, 650, 965, 260);
+            int altura = corte.getHeight() * largura / corte.getWidth();
+            return new ImageIcon(corte.getScaledInstance(largura, altura, Image.SCALE_SMOOTH));
+        } catch (Exception e) {
+            return new ImageIcon();
         }
+    }
+
+    private static ImageIcon escalar(String caminho, int largura, int altura) {
+        java.net.URL url = Principal.class.getResource(caminho);
+        if (url == null) {
+            return new ImageIcon();
+        }
+        Image img = new ImageIcon(url).getImage();
+        int w = img.getWidth(null), h = img.getHeight(null);
+        double f = Math.min((double) largura / w, (double) altura / h);
+        return new ImageIcon(img.getScaledInstance((int) (w * f), (int) (h * f), Image.SCALE_SMOOTH));
     }
 }
