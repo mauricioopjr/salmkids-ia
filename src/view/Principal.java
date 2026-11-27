@@ -1,254 +1,423 @@
 package view;
 
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.io.BufferedInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.HashMap;
-import java.util.Map;
-import javax.sound.sampled.*;
+import java.awt.event.KeyEvent;
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DocumentFilter;
+import javax.swing.text.PlainDocument;
 
+/** Tela principal do SALM Kids (V2: refeita a partir das 10 heurísticas de Nielsen). */
 public class Principal {
 
+    private static final Color FUNDO = new Color(232, 248, 232);
+    private static final Color VERDE_ESCURO = new Color(27, 94, 52);
+    private static final Color TEXTO = new Color(33, 33, 33);
+    private static final Color COR_CERTA = new Color(46, 125, 50);
+    private static final Color COR_LUGAR = new Color(255, 202, 40);
+    private static final Color COR_AUSENTE = new Color(198, 40, 40);
+    private static final Color ERRO_TEXTO = new Color(183, 28, 28);
+
+    private static final Font FONTE = new Font("SansSerif", Font.PLAIN, 16);
+    private static final Font FONTE_NEGRITO = new Font("SansSerif", Font.BOLD, 16);
+    private static final Font FONTE_BOTAO = new Font("SansSerif", Font.BOLD, 18);
+    private static final Font FONTE_CAMPO = new Font("SansSerif", Font.BOLD, 28);
+
+    private final Jogo jogo = new Jogo();
+
     private JFrame frame;
-    private JTextField textField;
-    private static final String GABARITO = "ascendente";
-    private JPanel panel_3;
+    private JLabel progresso;
+    private JLabel dica;
+    private JTextField campo;
+    private JLabel mensagem;
+    private JPanel historico;
+    private JScrollPane rolagem;
+    private JButton confirmar;
+    private JButton proxima;
+    private JButton limpar;
+    private JButton ouvir;
 
     public static void main(String[] args) {
-        EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                try {
-                    Principal window = new Principal();
-                    window.frame.setVisible(true);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
+        EventQueue.invokeLater(() -> {
+            Principal p = new Principal();
+            p.frame.setVisible(true);
+            p.iniciarPalavra();
         });
     }
 
     public Principal() {
-        initialize();
+        montarTela();
     }
 
-    private void initialize() {
-        frame = new JFrame();
-        frame.setResizable(false);
-        frame.setBounds(100, 100, 575, 555);
+    // ------------------------------------------------------------------ montagem da tela
+
+    private void montarTela() {
+        frame = new JFrame("SALM Kids – Alfabetização infantil");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setMinimumSize(new Dimension(560, 680));
+        frame.setSize(660, 760);
+        frame.setLocationRelativeTo(null);
 
-        JPanel panel = new JPanel();
-        panel.setBackground(new Color(213, 255, 213));
-        frame.getContentPane().add(panel);
-        panel.setLayout(null);
+        JPanel raiz = new JPanel(new BorderLayout(0, 10));
+        raiz.setBackground(FUNDO);
+        raiz.setBorder(new EmptyBorder(12, 24, 12, 24));
+        frame.setContentPane(raiz);
 
-        JButton btnNewButton = new JButton("");
-        btnNewButton.setForeground(new Color(213, 255, 213));
-        btnNewButton.setBounds(43, 143, 71, 66);
-        btnNewButton.setBackground(new Color(213, 255, 213));
-        panel.add(btnNewButton);
+        raiz.add(montarTopo(), BorderLayout.NORTH);
+        raiz.add(montarCentro(), BorderLayout.CENTER);
+        raiz.add(montarLegenda(), BorderLayout.SOUTH);
 
-        // Removendo as bordas do botão
-        btnNewButton.setBorderPainted(false);
-        btnNewButton.setContentAreaFilled(false);
-        btnNewButton.setFocusPainted(false);
-        btnNewButton.setOpaque(false);
+        // Atalhos de teclado (H7)
+        JRootPane rp = frame.getRootPane();
+        rp.registerKeyboardAction(e -> tocarPalavra(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_F2, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        rp.registerKeyboardAction(e -> mostrarAjuda(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_F1, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        rp.registerKeyboardAction(e -> limparCampo(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+    }
 
-        ImageIcon imageIcon4 = new ImageIcon(Principal.class.getResource("/img/sound.png"));
-        Image image4 = imageIcon4.getImage();
-        Image scaledImage4 = image4.getScaledInstance(50, 50, java.awt.Image.SCALE_SMOOTH);
-        imageIcon4 = new ImageIcon(scaledImage4);
+    private JComponent montarTopo() {
+        JPanel topo = new JPanel(new BorderLayout());
+        topo.setOpaque(false);
 
-        btnNewButton.setIcon(imageIcon4);
+        JLabel logo = new JLabel(Imagens.logoRecortado(260));
+        logo.getAccessibleContext().setAccessibleName("SALM Kids, alfabetização infantil");
+        topo.add(logo, BorderLayout.WEST);
 
-        JLabel lblNewLabel = new JLabel("New label");
-        lblNewLabel.setBounds(-20, 290, 867, 364);
-        lblNewLabel.setIcon(new ImageIcon(Principal.class.getResource("/img/greenwave.png")));
-        panel.add(lblNewLabel);
+        JPanel direita = new JPanel();
+        direita.setOpaque(false);
+        direita.setLayout(new BoxLayout(direita, BoxLayout.Y_AXIS));
 
-        panel_3 = new JPanel();
-        panel_3.setBounds(73, 205, 414, 53);
-        panel.add(panel_3);
-        panel_3.setLayout(null);
+        JButton ajuda = botaoSecundario("Como jogar (F1)");
+        ajuda.setMnemonic(KeyEvent.VK_C);
+        ajuda.addActionListener(e -> mostrarAjuda());
+        ajuda.setAlignmentX(Component.RIGHT_ALIGNMENT);
 
-        textField = new JTextField();
-        textField.setBounds(0, 0, 414, 52);
-        textField.setForeground(new Color(0, 128, 255));
-        textField.setFont(new Font("Comic Sans MS", Font.PLAIN, 25));
-        textField.setHorizontalAlignment(SwingConstants.CENTER);
-        panel_3.add(textField);
-        textField.setColumns(10);
+        progresso = new JLabel();
+        progresso.setFont(FONTE_NEGRITO);
+        progresso.setForeground(VERDE_ESCURO);
+        progresso.setAlignmentX(Component.RIGHT_ALIGNMENT);
 
-        // Botão de verificar resposta
-        JButton btnCheck = new JButton("CONFIRMA");
-        btnCheck.setBounds(237, 352, 125, 30);
-        btnCheck.setBackground(new Color(60, 179, 113));
-        btnCheck.setForeground(new Color(157, 255, 157));
-        btnCheck.setFont(new Font("Tahoma", Font.PLAIN, 14));
-        panel.add(btnCheck);
+        direita.add(Box.createVerticalGlue());
+        direita.add(progresso);
+        direita.add(Box.createVerticalStrut(6));
+        direita.add(ajuda);
+        direita.add(Box.createVerticalGlue());
+        topo.add(direita, BorderLayout.EAST);
+        return topo;
+    }
 
-        JPanel panel_1 = new JPanel();
-        panel_1.setBounds(0, 0, 721, 20);
-        panel_1.setBackground(new Color(157, 255, 157));
-        panel.add(panel_1);
-        panel_1.setLayout(null);
+    private JComponent montarCentro() {
+        JPanel centro = new JPanel(new BorderLayout(0, 10));
+        centro.setOpaque(false);
 
-        JPanel panel_2 = new JPanel();
-        panel_2.setBounds(541, 10, 20, 508);
-        panel_2.setBackground(new Color(157, 255, 157));
-        panel.add(panel_2);
-        panel_2.setLayout(null);
+        JPanel entrada = new JPanel();
+        entrada.setOpaque(false);
+        entrada.setLayout(new BoxLayout(entrada, BoxLayout.Y_AXIS));
 
-        JPanel panel_2_1 = new JPanel();
-        panel_2_1.setBounds(0, 0, 20, 508);
-        panel_2_1.setBackground(new Color(157, 255, 157));
-        panel.add(panel_2_1);
-        panel_2_1.setLayout(null);
+        JLabel titulo = new JLabel("Escreva a palavra que você ouve");
+        titulo.setFont(new Font("SansSerif", Font.BOLD, 22));
+        titulo.setForeground(VERDE_ESCURO);
+        titulo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JPanel panel_1_1 = new JPanel();
-        panel_1_1.setBounds(-48, 498, 721, 20);
-        panel_1_1.setBackground(new Color(157, 255, 157));
-        panel.add(panel_1_1);
-        panel_1_1.setLayout(null);
+        ouvir = new JButton("Ouvir a palavra (F2)", Imagens.escalar("/img/sound.png", 32, 32));
+        ouvir.setFont(FONTE_BOTAO);
+        ouvir.setMnemonic(KeyEvent.VK_O);
+        ouvir.setToolTipText("Toca a palavra de novo. Atalho: F2");
+        ouvir.getAccessibleContext().setAccessibleName("Ouvir a palavra");
+        ouvir.setAlignmentX(Component.CENTER_ALIGNMENT);
+        ouvir.addActionListener(e -> tocarPalavra());
 
-        JLabel lblNewLabel_2 = new JLabel("");
-        lblNewLabel_2.setBounds(39, -2, 420, 160);
+        dica = new JLabel(" ");
+        dica.setFont(FONTE);
+        dica.setForeground(TEXTO);
+        dica.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        ImageIcon imageIcon = new ImageIcon(Principal.class.getResource("/img/SALMKIDSLOGO.png"));
-        Image image = imageIcon.getImage();
-        Image scaledImage = image.getScaledInstance(500, 500, java.awt.Image.SCALE_SMOOTH);
-        imageIcon = new ImageIcon(scaledImage);
+        campo = new JTextField();
+        campo.setFont(FONTE_CAMPO);
+        campo.setHorizontalAlignment(SwingConstants.CENTER);
+        campo.setForeground(new Color(13, 71, 161));
+        campo.setMaximumSize(new Dimension(440, 56));
+        campo.setPreferredSize(new Dimension(440, 56));
+        campo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(VERDE_ESCURO, 2, true),
+                new EmptyBorder(4, 8, 4, 8)));
+        campo.setAlignmentX(Component.CENTER_ALIGNMENT);
+        campo.getAccessibleContext().setAccessibleName("Campo para escrever a palavra");
+        campo.setToolTipText("Digite só letras. Enter confirma, Esc limpa.");
+        ((PlainDocument) campo.getDocument()).setDocumentFilter(new FiltroLetras());
+        campo.addActionListener(e -> confirmar());
 
-        lblNewLabel_2.setIcon(imageIcon);
-        panel.add(lblNewLabel_2);
+        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
+        botoes.setOpaque(false);
 
-        ImageIcon imageIcon2 = new ImageIcon(Principal.class.getResource("/img/sound.png"));
-        Image image2 = imageIcon2.getImage();
-        Image scaledImage2 = image2.getScaledInstance(50, 50, java.awt.Image.SCALE_SMOOTH);
-        imageIcon2 = new ImageIcon(scaledImage2);
+        confirmar = new JButton("CONFIRMAR");
+        confirmar.setFont(FONTE_BOTAO);
+        confirmar.setBackground(VERDE_ESCURO);
+        confirmar.setForeground(Color.WHITE);
+        confirmar.setOpaque(true);
+        confirmar.setBorderPainted(false);
+        confirmar.setPreferredSize(new Dimension(180, 46));
+        confirmar.setToolTipText("Confere a palavra. Atalho: Enter");
+        confirmar.addActionListener(e -> confirmar());
 
-        JLabel lblNewLabel_4 = new JLabel("");
-        lblNewLabel_4.setBounds(-20, 137, 459, 86);
-        ImageIcon imageIcon3 = new ImageIcon(Principal.class.getResource("/img/ESCREVAOQOUVE.png"));
-        Image image3 = imageIcon3.getImage();
-        Image scaledImage3 = image3.getScaledInstance(500, 500, java.awt.Image.SCALE_SMOOTH);
-        imageIcon3 = new ImageIcon(scaledImage3);
+        limpar = botaoSecundario("Apagar (Esc)");
+        limpar.setPreferredSize(new Dimension(140, 46));
+        limpar.addActionListener(e -> limparCampo());
 
-        lblNewLabel_4.setIcon(imageIcon3);
-        panel.add(lblNewLabel_4);
+        proxima = new JButton("PRÓXIMA PALAVRA");
+        proxima.setFont(FONTE_BOTAO);
+        proxima.setBackground(new Color(13, 71, 161));
+        proxima.setForeground(Color.WHITE);
+        proxima.setOpaque(true);
+        proxima.setBorderPainted(false);
+        proxima.setPreferredSize(new Dimension(230, 46));
+        proxima.setVisible(false);
+        proxima.addActionListener(e -> avancar());
 
-        // Ação do botão Check
-        btnCheck.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                boolean correta = atualizarResultado(textField.getText(), GABARITO);
-                if (correta) {
-                    WavPlayer.Playando("/audio/acertou.wav");
-                } else {
-                    WavPlayer.Playando("/audio/tente na proxima.wav"); // Adicione o arquivo de áudio correspondente ao erro
-                }
+        botoes.add(confirmar);
+        botoes.add(limpar);
+        botoes.add(proxima);
+        botoes.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        mensagem = new JLabel(" ", SwingConstants.CENTER);
+        mensagem.setFont(FONTE_NEGRITO);
+        mensagem.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        entrada.add(titulo);
+        entrada.add(Box.createVerticalStrut(10));
+        entrada.add(ouvir);
+        entrada.add(Box.createVerticalStrut(8));
+        entrada.add(dica);
+        entrada.add(Box.createVerticalStrut(8));
+        entrada.add(campo);
+        entrada.add(Box.createVerticalStrut(12));
+        entrada.add(botoes);
+        entrada.add(Box.createVerticalStrut(10));
+        entrada.add(mensagem);
+        centro.add(entrada, BorderLayout.NORTH);
+
+        // Histórico das tentativas (H1/H6): a criança vê o que já tentou
+        historico = new JPanel();
+        historico.setOpaque(false);
+        historico.setLayout(new BoxLayout(historico, BoxLayout.Y_AXIS));
+        JPanel envoltorio = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        envoltorio.setOpaque(false);
+        envoltorio.add(historico);
+        rolagem = new JScrollPane(envoltorio);
+        rolagem.setBorder(BorderFactory.createTitledBorder("Suas tentativas"));
+        rolagem.setOpaque(false);
+        rolagem.getViewport().setOpaque(false);
+        centro.add(rolagem, BorderLayout.CENTER);
+        return centro;
+    }
+
+    /** Legenda sempre visível: cor + símbolo + texto (H6, H10). */
+    private JComponent montarLegenda() {
+        JPanel legenda = new JPanel(new GridLayout(1, 3, 8, 0));
+        legenda.setOpaque(false);
+        legenda.setBorder(BorderFactory.createTitledBorder("O que significam as cores"));
+        legenda.add(itemLegenda(COR_CERTA, Color.WHITE, "✓", "Letra certa, no lugar certo"));
+        legenda.add(itemLegenda(COR_LUGAR, Color.BLACK, "↔", "Letra certa, no lugar errado"));
+        legenda.add(itemLegenda(COR_AUSENTE, Color.WHITE, "✗", "Essa letra não está na palavra"));
+        return legenda;
+    }
+
+    private JComponent itemLegenda(Color fundo, Color texto, String simbolo, String descricao) {
+        JPanel p = new JPanel(new BorderLayout(6, 0));
+        p.setOpaque(false);
+        JLabel caixa = new JLabel(simbolo, SwingConstants.CENTER);
+        caixa.setOpaque(true);
+        caixa.setBackground(fundo);
+        caixa.setForeground(texto);
+        caixa.setFont(new Font("SansSerif", Font.BOLD, 18));
+        caixa.setPreferredSize(new Dimension(34, 34));
+        JLabel t = new JLabel("<html>" + descricao + "</html>");
+        t.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        t.setForeground(TEXTO);
+        p.add(caixa, BorderLayout.WEST);
+        p.add(t, BorderLayout.CENTER);
+        return p;
+    }
+
+    private JButton botaoSecundario(String texto) {
+        JButton b = new JButton(texto);
+        b.setFont(FONTE);
+        return b;
+    }
+
+    // ------------------------------------------------------------------ comportamento
+
+    private void iniciarPalavra() {
+        historico.removeAll();
+        historico.revalidate();
+        historico.repaint();
+        campo.setText("");
+        campo.setEditable(true);
+        confirmar.setVisible(true);
+        limpar.setVisible(true);
+        proxima.setVisible(false);
+        progresso.setText("Palavra " + jogo.numero() + " de " + jogo.total());
+        dica.setText("A palavra tem " + jogo.palavraAtual().length() + " letras");
+        mensagem.setForeground(TEXTO);
+        mensagem.setText("Clique em \"Ouvir a palavra\" e escreva o que você ouviu.");
+        campo.requestFocusInWindow();
+        tocarPalavra();
+    }
+
+    private void tocarPalavra() {
+        WavPlayer.tocar(jogo.audioAtual());
+    }
+
+    private void limparCampo() {
+        campo.setText("");
+        campo.requestFocusInWindow();
+    }
+
+    private void confirmar() {
+        if (!campo.isEditable()) {
+            return;
+        }
+        String tentativa = campo.getText().trim();
+        int esperado = jogo.palavraAtual().length();
+        if (tentativa.isEmpty()) {
+            erro("Escreva a palavra antes de confirmar.");
+            return;
+        }
+        if (tentativa.length() < esperado) {
+            erro("Faltam " + (esperado - tentativa.length()) + " letras. A palavra tem " + esperado + " letras.");
+            return;
+        }
+        Jogo.Situacao[] r = jogo.avaliar(tentativa);
+        adicionarTentativa(tentativa, r);
+        if (Jogo.acertou(r)) {
+            campo.setEditable(false);
+            confirmar.setVisible(false);
+            limpar.setVisible(false);
+            mensagem.setForeground(COR_CERTA);
+            String extra = jogo.tentativas() == 1 ? " de primeira!" : " em " + jogo.tentativas() + " tentativas!";
+            mensagem.setText("Parabéns, você acertou" + extra);
+            WavPlayer.tocar("/audio/acertou.wav");
+            proxima.setText(jogo.temProxima() ? "PRÓXIMA PALAVRA" : "JOGAR DE NOVO");
+            proxima.setVisible(true);
+            proxima.requestFocusInWindow();
+            frame.getRootPane().setDefaultButton(proxima);
+        } else {
+            long certas = java.util.Arrays.stream(r).filter(s -> s == Jogo.Situacao.CERTA).count();
+            mensagem.setForeground(ERRO_TEXTO);
+            mensagem.setText("Ainda não. Você acertou " + certas + " de " + esperado
+                    + " letras. Veja as cores e tente de novo!");
+            WavPlayer.tocar("/audio/tente na proxima.wav");
+            campo.selectAll();
+            campo.requestFocusInWindow();
+        }
+    }
+
+    private void avancar() {
+        frame.getRootPane().setDefaultButton(null);
+        if (jogo.temProxima()) {
+            jogo.proxima();
+        } else {
+            jogo.reiniciar();
+        }
+        iniciarPalavra();
+    }
+
+    private void erro(String texto) {
+        mensagem.setForeground(ERRO_TEXTO);
+        mensagem.setText(texto);
+        campo.requestFocusInWindow();
+    }
+
+    private void adicionarTentativa(String tentativa, Jogo.Situacao[] r) {
+        JPanel linha = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 4));
+        linha.setOpaque(false);
+        StringBuilder descricao = new StringBuilder();
+        for (int i = 0; i < r.length; i++) {
+            char letra = Character.toUpperCase(tentativa.charAt(i));
+            Color fundo;
+            Color texto;
+            String simbolo;
+            String nome;
+            switch (r[i]) {
+                case CERTA:
+                    fundo = COR_CERTA; texto = Color.WHITE; simbolo = "✓"; nome = "certa";
+                    break;
+                case OUTRO_LUGAR:
+                    fundo = COR_LUGAR; texto = Color.BLACK; simbolo = "↔"; nome = "no lugar errado";
+                    break;
+                default:
+                    fundo = COR_AUSENTE; texto = Color.WHITE; simbolo = "✗"; nome = "não está na palavra";
             }
+            JLabel l = new JLabel("<html><div style='text-align:center'><span style='font-size:20px'><b>" + letra
+                    + "</b></span><br><span style='font-size:12px'>" + simbolo + "</span></div></html>",
+                    SwingConstants.CENTER);
+            l.setOpaque(true);
+            l.setBackground(fundo);
+            l.setForeground(texto);
+            l.setPreferredSize(new Dimension(Math.max(30, Math.min(44, 520 / r.length - 4)), 50));
+            linha.add(l);
+            descricao.append(letra).append(' ').append(nome).append(", ");
+        }
+        linha.getAccessibleContext().setAccessibleName("Tentativa " + jogo.tentativas() + ": " + descricao);
+        historico.add(linha);
+        historico.revalidate();
+        historico.repaint();
+        SwingUtilities.invokeLater(() -> {
+            JScrollBar sb = rolagem.getVerticalScrollBar();
+            sb.setValue(sb.getMaximum());
         });
-
-        // Ação do botão de som
-        btnNewButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                WavPlayer.Playando("/audio/ascendente.wav");
-            }
-        });
     }
 
-    // Função que coloca cada letra de uma palavra em um vetor de caracteres
-    public static char[] palavraParaVetor(String palavra) {
-        return palavra.toCharArray();
+    private void mostrarAjuda() {
+        String texto = "<html><body style='width:380px;font-family:sansserif;font-size:13px'>"
+                + "<h3>Como jogar</h3>"
+                + "<ol><li>Clique em <b>Ouvir a palavra</b> (ou aperte F2).</li>"
+                + "<li>Escreva a palavra que você ouviu.</li>"
+                + "<li>Aperte <b>Enter</b> ou clique em <b>CONFIRMAR</b>.</li>"
+                + "<li>Olhe as cores e tente de novo até acertar.</li></ol>"
+                + "<p><b style='color:#2E7D32'>Verde ✓</b>: letra certa, no lugar certo.<br>"
+                + "<b style='color:#B8860B'>Amarelo ↔</b>: letra certa, mas em outro lugar.<br>"
+                + "<b style='color:#C62828'>Vermelho ✗</b>: essa letra não está na palavra.</p>"
+                + "<p>Atalhos: F2 ouve a palavra, Enter confirma, Esc apaga, F1 abre esta ajuda.</p>"
+                + "</body></html>";
+        JOptionPane.showMessageDialog(frame, texto, "Como jogar", JOptionPane.INFORMATION_MESSAGE);
+        campo.requestFocusInWindow();
     }
 
-    // Função que compara duas palavras e atualiza o painel com a matriz de resultados
-    public boolean atualizarResultado(String tentativa, String gabarito) {
-        // Transformar as palavras em vetores de caracteres
-        char[] vetorTentativa = palavraParaVetor(tentativa);
-        char[] vetorGabarito = palavraParaVetor(gabarito);
-
-        // Verificar se os tamanhos das palavras são iguais
-        if (vetorTentativa.length != vetorGabarito.length) {
-            JOptionPane.showMessageDialog(frame, "Tamanho da palavra incorreto!", "Erro", JOptionPane.ERROR_MESSAGE);
-            return false;
+    /** Aceita só letras e limita ao tamanho da palavra atual (H5). */
+    private class FiltroLetras extends DocumentFilter {
+        @Override
+        public void insertString(FilterBypass fb, int offset, String s, AttributeSet a) throws BadLocationException {
+            replace(fb, offset, 0, s, a);
         }
 
-        // Construir o painel de resultados
-        panel_3.removeAll();
-        panel_3.setLayout(new GridLayout(1, vetorTentativa.length));
-
-        // Mapeamento de letras do gabarito
-        Map<Character, Integer> mapaGabarito = new HashMap<>();
-        for (char c : vetorGabarito) {
-            mapaGabarito.put(c, mapaGabarito.getOrDefault(c, 0) + 1);
-        }
-
-        // Matriz para armazenar os resultados das letras
-        Color[][] matrizResultados = new Color[1][vetorTentativa.length];
-        boolean correta = true; // Assume que está correta até encontrar uma letra errada
-
-        // Primeira passagem para identificar letras na posição correta
-        for (int i = 0; i < vetorTentativa.length; i++) {
-            if (vetorTentativa[i] == vetorGabarito[i]) {
-                matrizResultados[0][i] = Color.GREEN;
-                mapaGabarito.put(vetorGabarito[i], mapaGabarito.get(vetorGabarito[i]) - 1);
-            } else {
-                matrizResultados[0][i] = null; // Placeholder para letras que ainda serão verificadas
-                correta = false; // Encontrou pelo menos uma letra errada
-            }
-        }
-
-        // Segunda passagem para identificar letras corretas mas fora de posição
-        for (int i = 0; i < vetorTentativa.length; i++) {
-            if (matrizResultados[0][i] == null) {
-                if (mapaGabarito.containsKey(vetorTentativa[i]) && mapaGabarito.get(vetorTentativa[i]) > 0) {
-                    matrizResultados[0][i] = Color.YELLOW;
-                    mapaGabarito.put(vetorTentativa[i], mapaGabarito.get(vetorTentativa[i]) - 1);
-                } else {
-                    matrizResultados[0][i] = Color.RED;
-                }
-            }
-        }
-
-        // Adicionar os componentes ao painel com base na matriz de resultados
-        for (int i = 0; i < vetorTentativa.length; i++) {
-            JLabel letraLabel = new JLabel(String.valueOf(vetorTentativa[i]), SwingConstants.CENTER);
-            letraLabel.setOpaque(true);
-            letraLabel.setBackground(matrizResultados[0][i]);
-            letraLabel.setFont(new Font("Arial", Font.BOLD, 30));
-            letraLabel.setPreferredSize(new Dimension(50, 50));
-            panel_3.add(letraLabel);
-        }
-
-        // Atualizar o painel
-        panel_3.revalidate();
-        panel_3.repaint();
-
-        return correta;
-    }
-}
-
-// Classe para tocar áudio
-class WavPlayer {
-    public static synchronized void Playando(String arquivoWav) {
-        try {
-            InputStream is = WavPlayer.class.getResourceAsStream(arquivoWav);
-            if (is == null) {
-                System.err.println("Arquivo de áudio não encontrado: " + arquivoWav);
+        @Override
+        public void replace(FilterBypass fb, int offset, int len, String s, AttributeSet a) throws BadLocationException {
+            if (s == null) {
+                super.replace(fb, offset, len, s, a);
                 return;
             }
-            InputStream bufferedIn = new BufferedInputStream(is);
-            AudioInputStream audioStream = AudioSystem.getAudioInputStream(bufferedIn);
-            Clip clip = AudioSystem.getClip();
-            clip.open(audioStream);
-            clip.start();
-        } catch (UnsupportedAudioFileException | IOException | LineUnavailableException e) {
-            e.printStackTrace();
+            StringBuilder limpo = new StringBuilder();
+            for (char c : s.toCharArray()) {
+                if (Character.isLetter(c)) {
+                    limpo.append(c);
+                }
+            }
+            int max = jogo.palavraAtual().length();
+            int atual = fb.getDocument().getLength() - len;
+            int cabe = Math.max(0, max - atual);
+            if (limpo.length() > cabe) {
+                limpo.setLength(cabe);
+            }
+            if (limpo.length() > 0 || s.isEmpty()) {
+                super.replace(fb, offset, len, limpo.toString(), a);
+            } else {
+                Toolkit.getDefaultToolkit().beep();
+            }
         }
     }
 }
